@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SIP Calculator</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background: linear-gradient(120deg, #e0eaff 0%, #f6eaff 85%);
+      font-family: 'Segoe UI', Arial, sans-serif;
+      margin: 0;  padding: 0;
+    }
+    .sip-calc-container {
+      max-width: 930px;
+      margin: 36px auto 24px auto;
+      padding: 22px 20px 36px 20px;
+      background: #fff; border-radius: 18px; box-shadow: 0 8px 32px rgba(75,75,130,0.15);
+    }
+    .sip-header { text-align: center; color: #574991;}
+    .sip-header h1 { font-weight: 700; font-size: 2.1rem; margin-bottom: 5px; }
+    .sip-header p  { color: #947aad; font-size: 1.09rem; margin-top: 0; }
+    .sip-main-flex { display: flex; gap: 34px; flex-wrap: wrap; margin-top: 24px;}
+    .sip-input-panel {
+      flex:1.11;
+      background: #f6f5fb;
+      border-radius: 1rem;
+      box-shadow: 0 5px 16px #c6bfff26;
+      padding: 1.5rem 1.6rem 1.7rem 1.6rem;
+      min-width: 265px;
+      max-width: 340px;
+    }
+    .sip-input-panel h2 { font-size: 1.13rem; font-weight: 600; color: #373783; margin-bottom: 1.5rem;}
+    .sip-input-group { margin-bottom: 1.55rem;}
+    .sip-label { font-size:0.97rem; color:#674f95; font-weight:500;margin-bottom:0.5rem;}
+    .sip-input-wrap { position:relative;}
+    .sip-input-field {
+      width:100%; font-size:1.05rem; padding:0.62rem 1rem;
+      border: 1px solid #ddd; border-radius: 8px; background: #fff;
+      transition: border 0.2s; margin-bottom:0.23rem;
+    }
+    .sip-input-field:focus { border-color: #917aff; outline:none; }
+    .sip-symbol-l, .sip-symbol-r {
+      position: absolute; color: #bbbde5; font-size:1rem; top:50%; transform:translateY(-50%);
+    }
+    .sip-symbol-l { left: 12px; }
+    .sip-symbol-r { right: 10px; }
+    .sip-input-field.rpad   { padding-right: 2.33rem; }
+    .sip-input-field.lpad   { padding-left: 2.09rem; }
+    .sip-slider {
+      width:100%; accent-color:#917aff; margin:0.05rem 0 0 0;
+    }
+    .sip-slider-labels { display: flex; justify-content: space-between; font-size:0.86rem; margin-top:1px; color:#b2b1c6; }
+    .sip-results-panel { flex:1.74; min-width:250px;}
+    .sip-results-summary { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.13rem; margin-bottom: 1.37rem; }
+    @media(max-width:700px){ .sip-main-flex{flex-direction:column;} .sip-results-summary{grid-template-columns:1fr;}}
+    .sip-result-card {
+      background: linear-gradient(95deg, #917aff1d 27%,#22d3ee10 95%);
+      color: #4b3575;
+      border-radius: 12px; padding: 1rem 1.2rem; text-align:center;
+      box-shadow: 0 2.5px 12px #eaccff23;
+    }
+    .sip-result-label { font-size:.94rem; margin-bottom:.1rem;}
+    .sip-result-value { font-size: 1.17rem; font-weight:bold;}
+    .sip-charts-blocks { display:flex; gap:1.2rem; margin-bottom:.78rem;}
+    @media(max-width:900px){ .sip-charts-blocks{flex-direction:column;} }
+    .sip-chart-cont { background: #fff; border-radius:11px; box-shadow:0 6px 16px #babaff18; padding:1.05rem 1.1rem 1rem 1.1rem; flex:1 1 47%; }
+    .sip-chart-title  { color:#4b446b; font-size:.99rem; font-weight:500; margin-bottom:.41rem; margin-top:.18rem;}
+    /* KEY FIX: Make charts crisp, readably spaced, never squished */
+    .sip-chart-cont > div { width:100%; min-height:200px; height:240px; display:flex; align-items:center; }
+    .sip-chart-cont canvas { width:100%!important; height:230px!important; max-width:100%; min-height:160px; background:#f9f9fe; border-radius:8px;}
+    @media (max-width: 700px) {
+      .sip-chart-cont > div {height:160px;min-height:110px;}
+      .sip-chart-cont canvas {height:140px!important;min-height:90px;}
+    }
+    .sip-breakdown-section {
+      background: #f8f7fb;
+      border-radius: 1rem;
+      box-shadow: 0 8px 28px #e0dffe17;
+      padding:1.15rem 1.2rem .9rem 1.2rem; margin-top:.6rem;
+    }
+    .sip-breakdown-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #574991;
+      margin-bottom: .5rem;
+    }
+    .sip-breakdown-row {
+      display: flex; justify-content: space-between; padding: .44rem .13rem; border-bottom: 1px solid #e3ddee; font-size:0.97rem;
+    }
+    .sip-breakdown-row:last-child { border-bottom:none;}
+    .sip-breakdown-key { color: #6366f1;}
+    .sip-breakdown-val { color:#1c1b22; font-weight:500;}
+    .sip-info-section{ margin-top:30px; background: #fff7fc;
+      padding:1.19rem 1.2rem 1.1rem 1.2rem;
+      border-radius: 1rem; box-shadow:0 4px 28px #dedfff17;
+    }
+    .sip-info-title{ color: #866ccd; font-weight: bold; font-size:1.08rem;}
+    .sip-info-text{ color: #785b8e; font-size: 0.96rem; line-height: 1.7;}
+    .sip-info-grid{ display:grid; grid-template-columns:1fr 1fr; gap:1.05rem;}
+    .sip-info-col h3{font-size: 1.01rem; margin-bottom:.22rem; color:#5c5181;}
+    .sip-info-col ul{ color: #756684; font-size: 0.98rem; margin:.19rem 0 0 0; padding-left:1.2em;}
+    .sip-info-col li{margin-bottom:.18rem;}
+    @media(max-width:600px){
+      .sip-info-grid{grid-template-columns:1fr;}
+      .sip-results-summary,.sip-charts-blocks{gap:.7rem;}
+      .sip-info-section{padding:14px 5px;}
+    }
+  </style>
+</head>
+<body>
+  <div class="sip-calc-container">
+    <div class="sip-header">
+      <h1>📊 SIP Calculator</h1>
+      <p>Instantly visualize your investment growth and plan your financial future</p>
+    </div>
+    <div class="sip-main-flex">
+      <!-- Inputs section -->
+      <div class="sip-input-panel">
+        <h2>Investment Details</h2>
+        <div class="sip-input-group">
+          <label class="sip-label">Monthly Investment Amount</label>
+          <div class="sip-input-wrap">
+            <span class="sip-symbol-l">₹</span>
+            <input type="number" min="500" step="500" value="5000" id="sipAmt" class="sip-input-field lpad"/>
+          </div>
+          <input type="range" id="sipAmtSlider" min="500" max="100000" step="500" value="5000" class="sip-slider">
+          <div class="sip-slider-labels"><span>₹500</span><span>₹1,00,000</span></div>
+        </div>
+        <div class="sip-input-group">
+          <label class="sip-label">Expected Annual Return</label>
+          <div class="sip-input-wrap">
+            <input type="number" min="1" max="30" step="0.1" value="12" id="sipRate" class="sip-input-field rpad"/>
+            <span class="sip-symbol-r">%</span>
+          </div>
+          <input type="range" id="sipRateSlider" min="1" max="30" step="0.1" value="12" class="sip-slider">
+          <div class="sip-slider-labels"><span>1%</span><span>30%</span></div>
+        </div>
+        <div class="sip-input-group">
+          <label class="sip-label">Investment Period</label>
+          <div class="sip-input-wrap">
+            <input type="number" min="1" max="40" value="10" id="sipYears" class="sip-input-field rpad"/>
+            <span class="sip-symbol-r">Years</span>
+          </div>
+          <input type="range" id="sipYearsSlider" min="1" max="40" value="10" class="sip-slider">
+          <div class="sip-slider-labels"><span>1 Year</span><span>40 Years</span></div>
+        </div>
+      </div>
+      <!-- Results section -->
+      <div class="sip-results-panel">
+        <div class="sip-results-summary">
+          <div class="sip-result-card">
+            <div class="sip-result-label">Total Investment</div>
+            <div class="sip-result-value" id="totalInvested">₹6,00,000</div>
+          </div>
+          <div class="sip-result-card">
+            <div class="sip-result-label">Estimated Returns</div>
+            <div class="sip-result-value" id="estimatedReturns">₹5,52,129</div>
+          </div>
+          <div class="sip-result-card">
+            <div class="sip-result-label">Total Value</div>
+            <div class="sip-result-value" id="totalValue">₹11,52,129</div>
+          </div>
+        </div>
+        <!-- Charts with clear wrappers and sizing -->
+        <div class="sip-charts-blocks">
+          <div class="sip-chart-cont">
+            <div class="sip-chart-title">Wealth Growth Over Time</div>
+            <div>
+              <canvas id="growthChart"></canvas>
+            </div>
+          </div>
+          <div class="sip-chart-cont">
+            <div class="sip-chart-title">Invested vs. Returns</div>
+            <div>
+              <canvas id="pieChart"></canvas>
+            </div>
+          </div>
+        </div>
+        <!-- Breakdown -->
+        <div class="sip-breakdown-section">
+          <div class="sip-breakdown-title">Investment Breakdown</div>
+          <div class="sip-breakdown-row">
+            <span class="sip-breakdown-key">Monthly Investment:</span>
+            <span class="sip-breakdown-val" id="breakdownMonthly">₹5,000</span>
+          </div>
+          <div class="sip-breakdown-row">
+            <span class="sip-breakdown-key">Investment Period:</span>
+            <span class="sip-breakdown-val" id="breakdownPeriod">10 years (120 months)</span>
+          </div>
+          <div class="sip-breakdown-row">
+            <span class="sip-breakdown-key">Expected Return:</span>
+            <span class="sip-breakdown-val" id="breakdownReturn">12% per annum</span>
+          </div>
+          <div class="sip-breakdown-row">
+            <span class="sip-breakdown-key">Total Invested:</span>
+            <span class="sip-breakdown-val" id="breakdownInvested">₹6,00,000</span>
+          </div>
+          <div class="sip-breakdown-row">
+            <span class="sip-breakdown-key">Wealth Gained:</span>
+            <span class="sip-breakdown-val" id="breakdownWealth">₹5,52,129</span>
+          </div>
+          <div class="sip-breakdown-row">
+            <span class="sip-breakdown-key">Final Amount:</span>
+            <span class="sip-breakdown-val" id="breakdownFinal">₹11,52,129</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sip-info-section">
+      <div class="sip-info-title">What is SIP?</div>
+      <div class="sip-info-text">Systematic Investment Plan (SIP) lets you invest a fixed amount in mutual funds regularly instead of a one-time lump sum. This helps you benefit from compounding and reduces market timing risks.</div>
+      <div class="sip-info-grid">
+        <div class="sip-info-col">
+          <h3>Benefits of SIP</h3>
+          <ul>
+            <li>• Rupee cost averaging</li>
+            <li>• Power of compounding</li>
+            <li>• Brings financial discipline</li>
+            <li>• Flexible amount & tenure</li>
+          </ul>
+        </div>
+        <div class="sip-info-col">
+          <h3>Good to Know</h3>
+          <ul>
+            <li>• Returns are not guaranteed</li>
+            <li>• Past performance ≠ future results</li>
+            <li>• Choose funds according to your profile</li>
+            <li>• Consult your advisor if unsure</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // Elements
+    const amtInput = document.getElementById('sipAmt'), amtSlider = document.getElementById('sipAmtSlider');
+    const rateInput = document.getElementById('sipRate'), rateSlider = document.getElementById('sipRateSlider');
+    const yearsInput = document.getElementById('sipYears'), yearsSlider = document.getElementById('sipYearsSlider');
+
+    const totalInvestedEl = document.getElementById('totalInvested');
+    const estimatedReturnsEl = document.getElementById('estimatedReturns');
+    const totalValueEl = document.getElementById('totalValue');
+    const breakdownMonthly = document.getElementById('breakdownMonthly');
+    const breakdownPeriod = document.getElementById('breakdownPeriod');
+    const breakdownReturn = document.getElementById('breakdownReturn');
+    const breakdownInvested = document.getElementById('breakdownInvested');
+    const breakdownWealth = document.getElementById('breakdownWealth');
+    const breakdownFinal = document.getElementById('breakdownFinal');
+
+    let growthChart, pieChart;
+    function inr(x){
+      return '₹' + Math.round(x).toLocaleString('en-IN');
+    }
+    function updateSIP() {
+      const amt = parseFloat(amtInput.value) || 0;
+      const rate = parseFloat(rateInput.value) || 0;
+      const years = parseFloat(yearsInput.value) || 0;
+      amtSlider.value = amtInput.value = amt >= 500 ? amt : 500;
+      rateSlider.value = rateInput.value = rate >= 1 ? rate : 1;
+      yearsSlider.value = yearsInput.value = years >= 1 ? years : 1;
+      //
+      const n = Math.round(years * 12);
+      const monthlyRate = rate/12/100;
+      const invested = amt * n;
+      let maturity = 0, earnings = 0;
+      if(monthlyRate>0){
+        maturity = amt * (((Math.pow(1+monthlyRate, n)-1)/monthlyRate)*(1+monthlyRate));
+        earnings = maturity - invested;
+      } else {
+        maturity = invested;
+        earnings = 0;
+      }
+      // Result Cards
+      totalInvestedEl.textContent = inr(invested);
+      estimatedReturnsEl.textContent = inr(earnings);
+      totalValueEl.textContent = inr(maturity);
+      // breakdown
+      breakdownMonthly.textContent = inr(amt);
+      breakdownPeriod.textContent  = `${years} years (${n} months)`;
+      breakdownReturn.textContent  = `${rate}% per annum`;
+      breakdownInvested.textContent= inr(invested);
+      breakdownWealth.textContent  = inr(earnings);
+      breakdownFinal.textContent   = inr(maturity);
+      // Chart data
+      let months = [], val = [];
+      for(let k=1;k<=n;++k){
+        let v = monthlyRate>0? amt * (((Math.pow(1+monthlyRate, k)-1)/monthlyRate)*(1+monthlyRate)) : amt*k;
+        months.push(k);
+        val.push(Math.round(v));
+      }
+      drawGrowthChart(months, val);
+      drawPieChart([invested, earnings]);
+    }
+    function drawGrowthChart(labels,data){
+      const ctx = document.getElementById('growthChart').getContext('2d');
+      if(growthChart) growthChart.destroy();
+      growthChart = new Chart(ctx, {
+        type: 'line',
+        data:{
+          labels, datasets:[{
+            data, fill:true,
+            label:'Portfolio Value',
+            borderColor:'#563c8a',
+            backgroundColor:'rgba(133,110,245,.09)',
+            pointRadius:0,
+            tension:.13
+          }]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins:{ legend:{display: false}},
+          scales:{
+            x:{
+              title:{display:true,text:'Month'}, 
+              ticks:{maxTicksLimit:8, callback:(v,i,arr)=>i%Math.ceil(arr.length/7)===0?labels[i]:''}
+            },
+            y:{
+              title:{display:true,text:'Total Value (₹)'},
+              beginAtZero:true,
+              ticks:{callback:v=>inr(v)}
+            }
+          }
+        }
+      });
+    }
+    function drawPieChart(data){
+      const ctx = document.getElementById('pieChart').getContext('2d');
+      if(pieChart) pieChart.destroy();
+      pieChart = new Chart(ctx, {
+        type: 'pie',
+        data:{
+          labels: ['Invested','Returns'],
+          datasets:[{data, backgroundColor:['#4f46e5','#10b981']}]
+        },
+        options:{
+          responsive:true,
+          maintainAspectRatio:false,
+          plugins: { legend: {display:true,position:'bottom'} }
+        }
+      });
+    }
+    amtInput.addEventListener('input', ()=>{ amtSlider.value = amtInput.value; updateSIP(); });
+    amtSlider.addEventListener('input', ()=>{ amtInput.value = amtSlider.value; updateSIP(); });
+    rateInput.addEventListener('input', ()=>{ rateSlider.value = rateInput.value; updateSIP(); });
+    rateSlider.addEventListener('input', ()=>{ rateInput.value = rateSlider.value; updateSIP(); });
+    yearsInput.addEventListener('input', ()=>{ yearsSlider.value = yearsInput.value; updateSIP(); });
+    yearsSlider.addEventListener('input', ()=>{ yearsInput.value = yearsSlider.value; updateSIP(); });
+
+    updateSIP();
+  </script>
+</body>
+</html>
